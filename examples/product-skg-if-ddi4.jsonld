@@ -1,0 +1,74 @@
+{
+  "@context": [
+    "https://w3id.org/skg-if/context/1.1.0/skg-if.json",
+    "https://w3id.org/skg-if/context/1.0.0/skg-if-api.json",
+    "https://alireza1111.github.io/skg-if-ddi4-json-ld/contexts/ddi4-extension.jsonld",
+    { "@base": "https://example.org/skg-if/" }
+  ],
+  "meta": {
+    "local_identifier": "https://example.org/skg-if/product_research_data_0001",
+    "entity_type": "single_entity"
+  },
+  "@graph": [
+    {
+      "local_identifier": "https://example.org/skg-if/product_research_data_0001",
+      "entity_type": "product",
+      "product_type": "research data",
+      "identifiers": [
+        { "value": "10.1234/example-0001", "scheme": "DOI" }
+      ],
+      "titles": {
+        "en": ["Example Survey on Everyday Life 2024"],
+        "sv": ["Exempelundersökning om vardagsliv 2024"]
+      },
+      "abstracts": {
+        "en": ["A fictional survey used to illustrate an SKG-IF product response."]
+      },
+      "contributions": [
+        {
+          "role": "author",
+          "by": {
+            "local_identifier": "https://example.org/skg-if/person_0001",
+            "name": "Example, Researcher",
+            "entity_type": "person"
+          }
+        }
+      ],
+      "manifestations": [
+        {
+          "dates": {
+            "publication": ["2025-03-01"],
+            "collected": ["2024-04-01", "2024-05-31"]
+          },
+          "access_rights": {
+            "status": "open",
+            "description": "Fictional example; no real data."
+          }
+        }
+      ],
+      "ddi_study": {
+        "@id": "urn:ddi:org.example:study-0001:1",
+        "@type": "StudyUnit",
+        "Agency": "org.example",
+        "ID": "study-0001",
+        "Version": "1",
+        "Abstract": {
+          "Content": [
+            { "@value": "A fictional survey used to illustrate study-level DDI 4 metadata.", "@language": "en" }
+          ]
+        },
+        "KindOfData": [
+          { "@value": "Numeric", "@language": "en" }
+        ],
+        "Universe": {
+          "Label": [
+            { "@value": "Adults aged 18-80 living in Sweden", "@language": "en" }
+          ]
+        },
+        "AnalysisUnit": [
+          { "@value": "Individual", "@language": "en" }
+        ]
+      }
+    }
+  ]
+}

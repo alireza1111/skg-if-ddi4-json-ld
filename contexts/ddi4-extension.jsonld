@@ -1,0 +1,13 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "skgddi": "https://alireza1111.github.io/skg-if-ddi4-json-ld/ns#",
+    "ddi": "http://rdf-vocabulary.ddialliance.org/lifecycle#",
+    "ddi_study": {
+      "@id": "skgddi:ddiStudy",
+      "@context": {
+        "@vocab": "http://rdf-vocabulary.ddialliance.org/lifecycle#"
+      }
+    }
+  }
+}
