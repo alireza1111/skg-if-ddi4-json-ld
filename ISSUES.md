@@ -1,6 +1,6 @@
 # Starting issues
 
-Copy each section into a GitHub issue (title = heading).
+Opened as GitHub issues [#1](https://github.com/alireza1111/skg-if-ddi4-json-ld/issues/1) to [#6](https://github.com/alireza1111/skg-if-ddi4-json-ld/issues/6), [listed here](https://github.com/alireza1111/skg-if-ddi4-json-ld/issues). Section numbers match the issue numbers.
 
 ---
 
