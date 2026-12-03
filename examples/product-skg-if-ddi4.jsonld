@@ -49,25 +49,26 @@
       "ddi_study": {
         "@id": "urn:ddi:org.example:study-0001:1",
         "@type": "StudyUnit",
-        "Agency": "org.example",
-        "ID": "study-0001",
-        "Version": "1",
-        "Abstract": {
-          "Content": [
-            { "@value": "A fictional survey used to illustrate study-level DDI 4 metadata.", "@language": "en" }
+        "urn": "urn:ddi:org.example:study-0001:1",
+        "agency": "org.example",
+        "id": "study-0001",
+        "version": "1",
+        "citation": {
+          "title": [
+            { "@value": "Example Survey on Everyday Life 2024", "@language": "en" },
+            { "@value": "Exempelundersökning om vardagsliv 2024", "@language": "sv" }
           ]
         },
-        "KindOfData": [
-          { "@value": "Numeric", "@language": "en" }
+        "abstract": [
+          { "@value": "A fictional survey used to illustrate study-level DDI 4 metadata.", "@language": "en" }
         ],
-        "Universe": {
-          "Label": [
-            { "@value": "Adults aged 18-80 living in Sweden", "@language": "en" }
-          ]
-        },
-        "AnalysisUnit": [
-          { "@value": "Individual", "@language": "en" }
-        ]
+        "kindOfData": [
+          { "stringValue": "Numeric" }
+        ],
+        "analysisUnit": [
+          { "stringValue": "Individual" }
+        ],
+        "universeReference": "urn:ddi:org.example:universe-0001:1"
       }
     }
   ]
