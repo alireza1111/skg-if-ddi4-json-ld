@@ -2,3 +2,5 @@ CLAUDE.md
 image.png
 bin/
 obj/
+node_modules/
+*.nt

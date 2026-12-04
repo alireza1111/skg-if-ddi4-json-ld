@@ -24,14 +24,17 @@ a space-separated list of IRIs; unknown profiles are ignored).
 
 | Request `Accept` | Status | Response | `Content-Type` |
 |---|---|---|---|
-| none, `*/*`, `application/*` | 200 | plain SKG-IF | `application/ld+json` |
-| `application/json` | 200 | plain SKG-IF | `application/ld+json` |
+| none, `*/*`, `application/*` | 200 | plain SKG-IF | `application/json` |
+| `application/json` | 200 | plain SKG-IF | `application/json` |
 | `application/ld+json` | 200 | plain SKG-IF | `application/ld+json` |
 | `application/ld+json; profile="<DDI profile>"` | 200 | SKG-IF + `ddi_study` | `application/ld+json; profile="<DDI profile>"` |
 | `application/ld+json; profile="<other> <DDI profile>"` | 200 | SKG-IF + `ddi_study` | as above |
 | `application/ld+json; profile="<unknown>"` | 200 | plain SKG-IF (fallback) | `application/ld+json` |
 | only types we can't produce (e.g. `text/html`) | 406 | `application/problem+json` | |
 
+- **Plain responses keep `application/json` by default.** The SKG-IF OpenAPI spec declares
+  `application/json`, and existing SKG-IF APIs (e.g. CESSDA) send it whatever the `Accept` header says.
+  Plain SKG-IF is served as `application/ld+json` only when the client asks for that type.
 - **q-values** are honoured: the highest-quality acceptable range wins. On a tie,
   a range with a profile wins over one without.
 - **`Vary: Accept`** is sent on every response, including errors, so caches
@@ -42,7 +45,11 @@ a space-separated list of IRIs; unknown profiles are ignored).
 
 With the profile, **every product in the page carries its `ddi_study` block**,
 and the top-level `@context` includes the extension context. `meta` is the same
-in both variants. Page size keeps the payload bounded.
+in both variants and follows `MetaSearch` in the
+[SKG-IF OpenAPI spec 1.0.0](https://w3id.org/skg-if/api/skg-if-openapi.yaml):
+`entity_type: search_result_page`, `prev_page`/`next_page`, and `part_of` with
+`total_items`, `first_page` and `last_page`. Paging uses `page` and `page_size`
+(default 10, max 100), which keeps the payload bounded.
 
 Alternative considered: list pages stay plain, and only `/products/{id}` carries DDI.
 That is smaller, but a client then needs one extra request per product, and the
@@ -52,7 +59,5 @@ profile would mean different things on different endpoints.
 
 - W3C *Content Negotiation by Profile* (`Accept-Profile` / `Content-Profile`
   headers) and a `?profile=` query parameter for browser testing.
-- The list `meta` in the proof of concept (`entity_type: search_result_page`,
-  `count`) is a placeholder; it should follow the SKG-IF OpenAPI spec (issue #5).
-- `application/json` requests currently get `Content-Type: application/ld+json`;
-  returning `application/json` may be friendlier to strict clients.
+- `filter` (the proof of concept answers 422, as the OpenAPI spec allows for
+  unimplemented filters) and `api_items` in `meta`.

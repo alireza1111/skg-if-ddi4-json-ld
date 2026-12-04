@@ -5,6 +5,7 @@ using Microsoft.Net.Http.Headers;
 
 const string DdiProfile = "https://alireza1111.github.io/skg-if-ddi4-json-ld/profiles/ddi4/0.1";
 const string LdJson = "application/ld+json";
+const string Json = "application/json";
 const string BaseIri = "https://example.org/skg-if/";
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,50 +24,79 @@ app.Use(async (ctx, next) =>
 
 app.MapGet("/products/{id}", (string id, HttpRequest req) =>
 {
-    var variant = Negotiate(req);
-    if (variant is null) return NotAcceptable();
+    var neg = Negotiate(req);
+    if (neg is null) return NotAcceptable();
 
-    var doc = variant == Variant.Ddi ? ddiDoc : plainDoc;
+    var doc = neg.Variant == Variant.Ddi ? ddiDoc : plainDoc;
     var product = doc["@graph"]!.AsArray()
         .FirstOrDefault(p => (string?)p!["local_identifier"] == BaseIri + id);
     if (product is null) return Results.NotFound();
 
-    return LdResult(doc.ToJsonString(), variant.Value, req.HttpContext);
+    return JsonLdResult(doc.ToJsonString(), neg, req.HttpContext);
 });
 
-app.MapGet("/products", (HttpRequest req) =>
+// List endpoint. `meta` follows MetaSearch in the SKG-IF OpenAPI 1.0.0 spec.
+// The profile applies to every product in the page: each carries its ddi_study.
+app.MapGet("/products", (HttpRequest req, int? page, int? page_size, string? filter) =>
 {
-    var variant = Negotiate(req);
-    if (variant is null) return NotAcceptable();
+    var neg = Negotiate(req);
+    if (neg is null) return NotAcceptable();
+    if (!string.IsNullOrEmpty(filter))
+        return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
+            title: "Filter not implemented", detail: "This proof of concept does not support filters.");
 
-    // A one-page list built from the example product. The profile applies to
-    // every product in the page: each one carries its ddi_study block.
-    var doc = (variant == Variant.Ddi ? ddiDoc : plainDoc).DeepClone();
-    var count = doc["@graph"]!.AsArray().Count;
-    doc["meta"] = new JsonObject
+    var source = neg.Variant == Variant.Ddi ? ddiDoc : plainDoc;
+    var all = source["@graph"]!.AsArray();
+    var size = Math.Clamp(page_size ?? 10, 1, 100);
+    var lastPage = Math.Max(1, (int)Math.Ceiling(all.Count / (double)size));
+    var current = Math.Clamp(page ?? 1, 1, lastPage);
+
+    var listUrl = $"{req.Scheme}://{req.Host}{req.PathBase}/products";
+    JsonObject PageRef(int p) => new()
     {
-        ["local_identifier"] = BaseIri + "products",
+        ["local_identifier"] = $"{listUrl}?page={p}&page_size={size}",
         ["entity_type"] = "search_result_page",
-        ["count"] = count,
     };
-    return LdResult(doc.ToJsonString(), variant.Value, req.HttpContext);
+
+    var doc = new JsonObject
+    {
+        ["@context"] = source["@context"]!.DeepClone(),
+        ["meta"] = new JsonObject
+        {
+            ["local_identifier"] = $"{listUrl}?page={current}&page_size={size}",
+            ["entity_type"] = "search_result_page",
+            ["prev_page"] = current > 1 ? PageRef(current - 1) : null,
+            ["next_page"] = current < lastPage ? PageRef(current + 1) : null,
+            ["part_of"] = new JsonObject
+            {
+                ["local_identifier"] = listUrl,
+                ["entity_type"] = "search_result",
+                ["total_items"] = all.Count,
+                ["first_page"] = PageRef(1),
+                ["last_page"] = PageRef(lastPage),
+            },
+        },
+        ["@graph"] = new JsonArray(all.Skip((current - 1) * size).Take(size).Select(p => p!.DeepClone()).ToArray()),
+    };
+    return JsonLdResult(doc.ToJsonString(), neg, req.HttpContext);
 });
 
 app.Run();
 
-// Picks the response variant from the Accept header, or null for 406.
-// - No Accept header, application/json, application/*, */* or application/ld+json
-//   without our profile: plain SKG-IF.
+// Picks the response variant and media type from the Accept header, or null for 406.
 // - application/ld+json whose profile list (space-separated IRIs) contains
-//   DdiProfile: SKG-IF + DDI 4.
-// - Unknown profiles are ignored (JSON-LD 1.1, section 9): plain SKG-IF.
+//   DdiProfile: SKG-IF + DDI 4, served as application/ld+json; profile="...".
+// - application/ld+json without it, or with unknown profiles (ignored, JSON-LD 1.1
+//   section 9): plain SKG-IF, served as application/ld+json.
+// - No Accept header, application/json, application/* or */*: plain SKG-IF, served
+//   as application/json, like the SKG-IF OpenAPI spec and existing SKG-IF APIs.
 // - Only media types we can't produce: 406.
-static Variant? Negotiate(HttpRequest req)
+static Negotiated? Negotiate(HttpRequest req)
 {
     var header = req.Headers.Accept.ToString();
-    if (string.IsNullOrWhiteSpace(header)) return Variant.Plain;
+    if (string.IsNullOrWhiteSpace(header)) return new(Variant.Plain, Json);
     if (!MediaTypeHeaderValue.TryParseList(req.Headers.Accept.ToArray(), out var ranges))
-        return Variant.Plain;
+        return new(Variant.Plain, Json);
 
     foreach (var range in ranges
                  .Where(r => (r.Quality ?? 1.0) > 0)
@@ -79,26 +109,28 @@ static Variant? Negotiate(HttpRequest req)
             var profile = range.Parameters
                 .FirstOrDefault(p => p.Name.Equals("profile", StringComparison.OrdinalIgnoreCase))?.Value.Value;
             var iris = (profile ?? "").Trim('"').Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return iris.Contains(DdiProfile) ? Variant.Ddi : Variant.Plain;
+            return iris.Contains(DdiProfile) ? new(Variant.Ddi, LdJson) : new(Variant.Plain, LdJson);
         }
-        if (type is "application/json" or "application/*" or "*/*") return Variant.Plain;
+        if (type is Json or "application/*" or "*/*") return new(Variant.Plain, Json);
     }
     return null;
 }
 
-static IResult LdResult(string json, Variant variant, HttpContext ctx)
+static IResult JsonLdResult(string json, Negotiated neg, HttpContext ctx)
 {
-    if (variant == Variant.Ddi)
+    if (neg.Variant == Variant.Ddi)
     {
         ctx.Response.Headers.Link = $"<{DdiProfile}>; rel=\"profile\"";
         return Results.Text(json, $"{LdJson}; profile=\"{DdiProfile}\"");
     }
-    return Results.Text(json, LdJson);
+    return Results.Text(json, neg.MediaType);
 }
 
 static IResult NotAcceptable() => Results.Problem(
     statusCode: StatusCodes.Status406NotAcceptable,
     title: "Not Acceptable",
-    detail: $"Supported: {LdJson} (optionally with profile=\"{DdiProfile}\") and application/json.");
+    detail: $"Supported: {LdJson} (optionally with profile=\"{DdiProfile}\") and {Json}.");
 
 enum Variant { Plain, Ddi }
+
+record Negotiated(Variant Variant, string MediaType);

@@ -4,7 +4,10 @@
     "skgddi": "https://alireza1111.github.io/skg-if-ddi4-json-ld/ns#",
     "ddi_study": {
       "@id": "skgddi:ddiStudy",
-      "@context": "https://docs.ddialliance.org/DDI-Lifecycle/dev/output/lifecycle40.context.jsonld"
+      "@context": [
+        null,
+        "https://docs.ddialliance.org/DDI-Lifecycle/dev/output/lifecycle40.context.jsonld"
+      ]
     }
   }
 }

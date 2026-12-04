@@ -7,7 +7,10 @@
       "skgddi": "https://alireza1111.github.io/skg-if-ddi4-json-ld/ns#",
       "ddi_study": {
         "@id": "skgddi:ddiStudy",
-        "@context": "https://docs.ddialliance.org/DDI-Lifecycle/dev/output/lifecycle40.context.jsonld"
+        "@context": [
+          null,
+          "https://docs.ddialliance.org/DDI-Lifecycle/dev/output/lifecycle40.context.jsonld"
+        ]
       }
     },
     {
@@ -26,7 +29,7 @@
       "identifiers": [
         {
           "value": "10.1234/example-0001",
-          "scheme": "DOI"
+          "scheme": "doi"
         }
       ],
       "titles": {
@@ -77,6 +80,7 @@
         "id": "study-0001",
         "version": "1",
         "citation": {
+          "@type": "CitationType",
           "title": [
             {
               "@value": "Example Survey on Everyday Life 2024",
@@ -96,15 +100,19 @@
         ],
         "kindOfData": [
           {
+            "@type": "KindOfDataType",
             "stringValue": "Numeric"
           }
         ],
         "analysisUnit": [
           {
+            "@type": "CodeValueType",
             "stringValue": "Individual"
           }
         ],
-        "universeReference": "urn:ddi:org.example:universe-0001:1"
+        "universeReference": "urn:ddi:org.example:universe-0001:1",
+        "dataCollectionReference": ["urn:ddi:org.example:datacollection-0001:1"],
+        "dataCollectionReferenceList": ["urn:ddi:org.example:datacollection-0001:1"]
       }
     }
   ]

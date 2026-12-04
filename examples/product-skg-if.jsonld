@@ -14,7 +14,7 @@
       "entity_type": "product",
       "product_type": "research data",
       "identifiers": [
-        { "value": "10.1234/example-0001", "scheme": "DOI" }
+        { "value": "10.1234/example-0001", "scheme": "doi" }
       ],
       "titles": {
         "en": ["Example Survey on Everyday Life 2024"],
