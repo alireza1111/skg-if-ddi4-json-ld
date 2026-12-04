@@ -17,7 +17,7 @@ A client that sends
 Accept: application/ld+json; profile="https://alireza1111.github.io/skg-if-ddi4-json-ld/profiles/ddi4/0.1"
 ```
 
-to an SKG-IF `/products` or `/products/{id}` endpoint receives the normal SKG-IF response, plus:
+(or the same profile on SKG-IF's own type, `application/vnd.skgif.ld+json`) to an SKG-IF `/products` or `/products/{id}` endpoint receives the normal SKG-IF response, plus:
 
 1. the extension context
    [`contexts/ddi4-extension.jsonld`](https://alireza1111.github.io/skg-if-ddi4-json-ld/contexts/ddi4-extension.jsonld)

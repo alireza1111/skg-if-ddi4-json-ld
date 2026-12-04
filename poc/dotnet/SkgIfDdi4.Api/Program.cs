@@ -6,6 +6,8 @@ using Microsoft.Net.Http.Headers;
 const string DdiProfile = "https://alireza1111.github.io/skg-if-ddi4-json-ld/profiles/ddi4/0.1";
 const string LdJson = "application/ld+json";
 const string Json = "application/json";
+// SKG-IF's own JSON-LD media type, https://skg-if.github.io/api/#content-negotiation
+const string SkgIfLdJson = "application/vnd.skgif.ld+json";
 const string BaseIri = "https://example.org/skg-if/";
 
 var builder = WebApplication.CreateBuilder(args);
@@ -84,10 +86,11 @@ app.MapGet("/products", (HttpRequest req, int? page, int? page_size, string? fil
 app.Run();
 
 // Picks the response variant and media type from the Accept header, or null for 406.
-// - application/ld+json whose profile list (space-separated IRIs) contains
-//   DdiProfile: SKG-IF + DDI 4, served as application/ld+json; profile="...".
-// - application/ld+json without it, or with unknown profiles (ignored, JSON-LD 1.1
-//   section 9): plain SKG-IF, served as application/ld+json.
+// - application/vnd.skgif.ld+json (SKG-IF's own type) or application/ld+json whose
+//   profile list (space-separated IRIs) contains DdiProfile: SKG-IF + DDI 4, served
+//   as that same type with profile="...".
+// - Either type without it, or with unknown profiles (ignored, JSON-LD 1.1
+//   section 9): plain SKG-IF, served as that same type.
 // - No Accept header, application/json, application/* or */*: plain SKG-IF, served
 //   as application/json, like the SKG-IF OpenAPI spec and existing SKG-IF APIs.
 // - Only media types we can't produce: 406.
@@ -104,12 +107,13 @@ static Negotiated? Negotiate(HttpRequest req)
                  .ThenByDescending(r => r.Parameters.Any(p => p.Name.Equals("profile", StringComparison.OrdinalIgnoreCase))))
     {
         var type = range.MediaType.Value?.ToLowerInvariant();
-        if (type == LdJson)
+        if (type is LdJson or SkgIfLdJson)
         {
+            // The response uses the JSON-LD type the client asked for.
             var profile = range.Parameters
                 .FirstOrDefault(p => p.Name.Equals("profile", StringComparison.OrdinalIgnoreCase))?.Value.Value;
             var iris = (profile ?? "").Trim('"').Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return iris.Contains(DdiProfile) ? new(Variant.Ddi, LdJson) : new(Variant.Plain, LdJson);
+            return new(iris.Contains(DdiProfile) ? Variant.Ddi : Variant.Plain, type);
         }
         if (type is Json or "application/*" or "*/*") return new(Variant.Plain, Json);
     }
@@ -121,7 +125,7 @@ static IResult JsonLdResult(string json, Negotiated neg, HttpContext ctx)
     if (neg.Variant == Variant.Ddi)
     {
         ctx.Response.Headers.Link = $"<{DdiProfile}>; rel=\"profile\"";
-        return Results.Text(json, $"{LdJson}; profile=\"{DdiProfile}\"");
+        return Results.Text(json, $"{neg.MediaType}; profile=\"{DdiProfile}\"");
     }
     return Results.Text(json, neg.MediaType);
 }
@@ -129,7 +133,7 @@ static IResult JsonLdResult(string json, Negotiated neg, HttpContext ctx)
 static IResult NotAcceptable() => Results.Problem(
     statusCode: StatusCodes.Status406NotAcceptable,
     title: "Not Acceptable",
-    detail: $"Supported: {LdJson} (optionally with profile=\"{DdiProfile}\") and {Json}.");
+    detail: $"Supported: {SkgIfLdJson} or {LdJson} (each optionally with profile=\"{DdiProfile}\"), and {Json}.");
 
 enum Variant { Plain, Ddi }
 

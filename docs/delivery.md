@@ -27,6 +27,8 @@ a space-separated list of IRIs; unknown profiles are ignored).
 | none, `*/*`, `application/*` | 200 | plain SKG-IF | `application/json` |
 | `application/json` | 200 | plain SKG-IF | `application/json` |
 | `application/ld+json` | 200 | plain SKG-IF | `application/ld+json` |
+| `application/vnd.skgif.ld+json` | 200 | plain SKG-IF | `application/vnd.skgif.ld+json` |
+| `application/vnd.skgif.ld+json; profile="<DDI profile>"` | 200 | SKG-IF + `ddi_study` | `application/vnd.skgif.ld+json; profile="<DDI profile>"` |
 | `application/ld+json; profile="<DDI profile>"` | 200 | SKG-IF + `ddi_study` | `application/ld+json; profile="<DDI profile>"` |
 | `application/ld+json; profile="<other> <DDI profile>"` | 200 | SKG-IF + `ddi_study` | as above |
 | `application/ld+json; profile="<unknown>"` | 200 | plain SKG-IF (fallback) | `application/ld+json` |
@@ -35,6 +37,9 @@ a space-separated list of IRIs; unknown profiles are ignored).
 - **Plain responses keep `application/json` by default.** The SKG-IF OpenAPI spec declares
   `application/json`, and existing SKG-IF APIs (e.g. CESSDA) send it whatever the `Accept` header says.
   Plain SKG-IF is served as `application/ld+json` only when the client asks for that type.
+- **SKG-IF media type.** The SKG-IF API docs define `application/vnd.skgif.ld+json` for
+  [content negotiation](https://skg-if.github.io/api/#content-negotiation). The profile parameter works the
+  same on it as on `application/ld+json`, and the response uses the type the client asked for.
 - **q-values** are honoured: the highest-quality acceptable range wins. On a tie,
   a range with a profile wins over one without.
 - **`Vary: Accept`** is sent on every response, including errors, so caches

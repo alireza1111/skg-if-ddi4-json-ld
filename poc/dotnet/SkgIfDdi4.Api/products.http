@@ -56,3 +56,13 @@ GET {{host}}/products?page=1&page_size=5
 
 ### 13. Filters are not implemented -> 422, application/problem+json
 GET {{host}}/products?filter=product_type:literature
+
+### 14. SKG-IF media type -> 200, plain SKG-IF, Content-Type: application/vnd.skgif.ld+json
+# https://skg-if.github.io/api/#content-negotiation
+GET {{host}}/products/{{id}}
+Accept: application/vnd.skgif.ld+json
+
+### 15. SKG-IF media type + DDI 4 profile -> 200, SKG-IF + ddi_study
+# Content-Type: application/vnd.skgif.ld+json; profile="{{profile}}"
+GET {{host}}/products/{{id}}
+Accept: application/vnd.skgif.ld+json; profile="{{profile}}"

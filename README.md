@@ -75,7 +75,8 @@ GET /products/{id}
 Accept: application/ld+json; profile="https://alireza1111.github.io/skg-if-ddi4-json-ld/profiles/ddi4/0.1"
 ```
 
-The response then carries `Content-Type: application/ld+json; profile="…"`. Without the
+The same works with SKG-IF's own type, `application/vnd.skgif.ld+json; profile="…"`. The response then carries
+the requested type with the profile in `Content-Type`. Without the
 profile, or with an unknown one, the server returns plain SKG-IF; every response has
 `Vary: Accept`. List responses (`/products`) carry `ddi_study` on every product. Details:
 [docs/delivery.md](docs/delivery.md).
